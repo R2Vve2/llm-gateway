@@ -1,0 +1,33 @@
+# Copy to gateway.yaml and edit. Clients call the gateway with model=<alias>.
+models:
+  smart:                      # tried in order: Claude first, local model as fallback
+    - {provider: anthropic, model: claude-opus-5-5}
+    - {provider: ollama, model: "qwen2.5:1.5b", base_url: "http://localhost:11434/v1"}
+  fast:
+    - {provider: anthropic, model: claude-haiku-5-5}
+  local:
+    - {provider: ollama, model: "qwen2.5:1.5b", base_url: "http://localhost:11434/v1"}
+  demo:                       # works with no keys and no network
+    - {provider: mock, name: mock-primary}
+
+pricing:                      # USD per million tokens, keyed by upstream name
+  anthropic/claude-opus-5-5: {input: 4.0, output: 20.0}
+  anthropic/claude-haiku-5-5: {input: 0.10, output: 0.50}
+
+keys:                         # remove this section to disable auth (local use only)
+  - {key: sk-gw-team-alpha, name: team-alpha, rpm: 60, budget_usd: 20}
+  - {key: sk-gw-batch-jobs, name: batch, rpm: 600}
+
+cache:
+  exact: true
+  semantic: true
+  threshold: 0.9              # cosine similarity needed to reuse a cached answer
+  ttl_s: 3600
+
+resilience:
+  retries: 2                  # per upstream, exponential backoff with jitter
+  failure_threshold: 3        # consecutive failures that open the circuit
+  cooldown_s: 30
+
+redact_pii: true              # mask emails, phone and card numbers before they leave your network
+usage_db: gateway_usage.sqlite
